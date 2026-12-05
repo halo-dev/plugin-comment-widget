@@ -8,6 +8,7 @@ import { defineAsyncComponent, markRaw } from 'vue';
 const dependencies = {
   '@halo-dev/components': { VLoading: {} },
   '@halo-dev/ui-shared': { definePlugin: (plugin) => plugin },
+  './styles/halo-design-tokens.css': {},
   vue: { defineAsyncComponent, markRaw },
 };
 const entry = new SourceTextModule(
