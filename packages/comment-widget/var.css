@@ -26,7 +26,8 @@
 
 .color-scheme-dark,
 .dark,
-[data-color-scheme="dark"] {
+[data-color-scheme="dark"],
+[data-theme="dark"] {
   color-scheme: dark;
 
   --halo-cw-primary-1-color: #059669;
