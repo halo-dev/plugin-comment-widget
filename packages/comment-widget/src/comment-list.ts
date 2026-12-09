@@ -22,10 +22,7 @@ import './loading-block';
 import { when } from 'lit/directives/when.js';
 import { ofetch } from 'ofetch';
 import baseStyles from './styles/base';
-import {
-  type CommentManagedDetail,
-  fetchVisibleReplyCount,
-} from './utils/comment-management';
+import type { CommentManagedDetail } from './utils/comment-management';
 import { getInitialReplySize } from './utils/reply-pagination';
 
 export class CommentList extends LitElement {
@@ -92,12 +89,16 @@ export class CommentList extends LitElement {
   }
 
   private onCommentManaged(event: CustomEvent<CommentManagedDetail>) {
-    const { action, restoreFocus, commentName } = event.detail;
+    const { action, restoreFocus, commentName, visibleReplyCountDelta } =
+      event.detail;
     if (action === 'delete' && restoreFocus) {
       this.tabIndex = -1;
       this.focus({ preventScroll: true });
     }
-    return this.fetchComments({ replyCountFor: commentName });
+    return this.fetchComments({
+      replyCountFor: commentName,
+      visibleReplyCountDelta,
+    });
   }
 
   override disconnectedCallback(): void {
@@ -179,8 +180,10 @@ export class CommentList extends LitElement {
     page?: number;
     scrollIntoView?: boolean;
     replyCountFor?: string;
+    visibleReplyCountDelta?: number;
   }) {
-    const { page, scrollIntoView, replyCountFor } = options || {};
+    const { page, scrollIntoView, replyCountFor, visibleReplyCountDelta } =
+      options || {};
     const requestId = ++this.requestId;
     try {
       if (this.comments.items.length === 0) {
@@ -219,15 +222,21 @@ export class CommentList extends LitElement {
       }
 
       if (replyCountFor) {
+        const previousVisibleReplyCount =
+          this.comments.items.find(
+            (item) => item.metadata.name === replyCountFor
+          )?.status?.visibleReplyCount ?? 0;
         const comment = data.items.find(
           (item) => item.metadata.name === replyCountFor
         );
         if (comment) {
-          const visibleReplyCount = await fetchVisibleReplyCount(
-            this.baseUrl,
-            replyCountFor
-          );
-          comment.status = { ...comment.status, visibleReplyCount };
+          comment.status = {
+            ...comment.status,
+            visibleReplyCount: Math.max(
+              0,
+              previousVisibleReplyCount + (visibleReplyCountDelta ?? 0)
+            ),
+          };
         }
       }
       if (requestId !== this.requestId) return;

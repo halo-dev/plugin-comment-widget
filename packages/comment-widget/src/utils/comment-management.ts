@@ -1,7 +1,7 @@
 import type {
   Comment,
-  ListedReplyList,
   Reply,
+  ReplyVo,
   UserPermission,
 } from '@halo-dev/api-client';
 import { ofetch } from 'ofetch';
@@ -100,26 +100,24 @@ export interface CommentManagedDetail {
   action: ManagementAction | 'edit';
   restoreFocus: boolean;
   commentName?: string;
+  visibleReplyCountDelta?: number;
 }
 
-export async function fetchVisibleReplyCount(
-  baseUrl: string,
-  commentName: string
+export function getVisibleReplyCountDelta(
+  reply: ReplyVo,
+  action: ManagementAction
 ) {
-  const data = await ofetch<ListedReplyList>(
-    `${baseUrl}/apis/api.console.halo.run/v1alpha1/replies`,
-    {
-      query: {
-        commentName,
-        page: 1,
-        size: 1,
-        fieldSelector: [
-          'spec.approved=true',
-          'spec.hidden=false',
-          '!metadata.deletionTimestamp',
-        ],
-      },
-    }
-  );
-  return data.total;
+  const visible = reply.spec.approved === true && reply.spec.hidden === false;
+  switch (action) {
+    case 'approve':
+      return !reply.spec.approved && reply.spec.hidden === false ? 1 : 0;
+    case 'unapprove':
+    case 'hide':
+    case 'delete':
+      return visible ? -1 : 0;
+    case 'unhide':
+      return reply.spec.approved === true && reply.spec.hidden === true ? 1 : 0;
+    default:
+      return 0;
+  }
 }

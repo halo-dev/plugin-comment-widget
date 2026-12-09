@@ -1,12 +1,72 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import type { ReplyVo } from '@halo-dev/api-client';
 import { test } from 'vitest';
 import {
   fetchCommentContent,
   fetchManagementPermission,
+  getVisibleReplyCountDelta,
   manageComment,
   updateCommentContent,
 } from '../src/utils/comment-management.ts';
+
+const replyWithVisibility = (approved: boolean, hidden: boolean) =>
+  ({ spec: { approved, hidden } }) as ReplyVo;
+
+test('visible reply count delta follows reply visibility transitions', () => {
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(false, false), 'approve'),
+    1
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(false, true), 'approve'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, false), 'approve'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, false), 'unapprove'),
+    -1
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, true), 'unapprove'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, false), 'hide'),
+    -1
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, true), 'hide'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, true), 'unhide'),
+    1
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(false, true), 'unhide'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, false), 'unhide'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, false), 'delete'),
+    -1
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, true), 'delete'),
+    0
+  );
+  assert.equal(
+    getVisibleReplyCountDelta(replyWithVisibility(true, false), 'pin'),
+    0
+  );
+});
 
 test('management permissions fail closed and mutations follow Halo contracts', async ({
   onTestFinished,
