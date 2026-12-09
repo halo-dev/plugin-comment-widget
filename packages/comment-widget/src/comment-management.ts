@@ -11,6 +11,7 @@ import {
 import type { ToastManager } from './lit-toast';
 import baseStyles from './styles/base';
 import {
+  getVisibleReplyCountDelta,
   type ManagementAction,
   manageComment,
 } from './utils/comment-management';
@@ -79,6 +80,10 @@ export class CommentManagement extends LitElement {
     const restoreFocus = this.matches(':focus-within');
     this.busy = true;
     try {
+      const visibleReplyCountDelta =
+        this.resource === 'replies'
+          ? getVisibleReplyCountDelta(this.target as ReplyVo, action)
+          : undefined;
       await manageComment(
         this.baseUrl,
         this.resource,
@@ -98,6 +103,7 @@ export class CommentManagement extends LitElement {
               this.resource === 'replies'
                 ? (this.target as ReplyVo).spec.commentName
                 : undefined,
+            visibleReplyCountDelta,
           },
         })
       );

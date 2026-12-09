@@ -25,6 +25,7 @@ test('Comment management regression checks', async () => {
   let confirmation = '';
   let pagedReplies;
   const requests = [];
+  let replyCountRequests = 0;
   const list = (items, page = 1, total = items.length, size = 20) => ({
     items,
     page,
@@ -64,15 +65,10 @@ test('Comment management regression checks', async () => {
     else if (url.pathname.endsWith('/users/-'))
       data = { user: { metadata: { name: 'admin' }, spec: {} } };
     else if (url.pathname === '/apis/api.console.halo.run/v1alpha1/replies') {
+      replyCountRequests++;
       const selectors = url.searchParams.getAll('fieldSelector');
-      if (
-        ![
-          'spec.approved=true',
-          'spec.hidden=false',
-          '!metadata.deletionTimestamp',
-        ].every((s) => selectors.includes(s))
-      )
-        throw new Error('Missing visible reply filters');
+      if (selectors.some((selector) => selector.startsWith('!')))
+        throw new Error('Unsupported operator: NotExist');
       data = {
         total: Number(
           !deletedReply && reply.spec.approved && !reply.spec.hidden
@@ -144,6 +140,10 @@ test('Comment management regression checks', async () => {
   assert(
     comment.status.visibleReplyCount === 1,
     'Fixture must retain stale server status'
+  );
+  assert(
+    replyCountRequests === 0,
+    'Reply count must not use unsupported field selectors'
   );
   assert(reply.spec.hidden, 'Reply should be hidden');
 
