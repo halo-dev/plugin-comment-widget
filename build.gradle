@@ -23,7 +23,7 @@ repositories {
 }
 
 dependencies {
-    implementation platform('run.halo.tools.platform:plugin:2.26.0')
+    implementation platform('run.halo.tools.platform:plugin:2.28.0')
     compileOnly 'run.halo.app:api'
     implementation 'org.altcha:altcha:2.0.3'
     implementation 'org.json:json:20240303'
@@ -141,6 +141,6 @@ tasks.named('clean') {
 }
 
 halo {
-    version = "2.27.0"
+    version = "2.28.0"
     debug = true
 }
