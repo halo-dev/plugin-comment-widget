@@ -66,6 +66,9 @@ class UploadMediaEndpointTest {
 
     @BeforeEach
     void setUp() {
+        var reader = new DefaultPartHttpMessageReader();
+        reader.setMaxDiskUsagePerPart(-1);
+        codecs.defaultCodecs().multipartReader(new MultipartHttpMessageReader(reader));
         config.setEnableUpload(true);
         config.getUpload().getAttachment().setAttachmentPolicy("selected-policy");
         config.getUpload().getAttachment().setAttachmentGroup("selected-group");

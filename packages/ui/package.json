@@ -9,13 +9,13 @@
   },
   "dependencies": {
     "@halo-dev/comment-widget": "workspace:*",
-    "@halo-dev/components": "^2.26.0",
-    "@halo-dev/ui-shared": "^2.26.0",
+    "@halo-dev/components": "^2.28.0",
+    "@halo-dev/ui-shared": "^2.28.0",
     "pinia": "^3.0.4",
     "vue": "^3.5.40"
   },
   "devDependencies": {
-    "@halo-dev/ui-plugin-bundler-kit": "^2.26.0",
+    "@halo-dev/ui-plugin-bundler-kit": "^2.28.0",
     "@types/node": "^24.13.3",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/tsconfig": "^0.9.1",

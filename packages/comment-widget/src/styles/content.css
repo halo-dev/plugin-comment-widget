@@ -26,7 +26,7 @@
 }
 
 .content mark {
-  background-color: #fff8c5;
+  background-color: var(--halo-cw-mark-bg-color, rgb(250 204 21 / 0.35));
   @apply text-text-1;
 }
 

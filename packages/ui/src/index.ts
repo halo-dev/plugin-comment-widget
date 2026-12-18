@@ -1,3 +1,4 @@
+import './styles/halo-design-tokens.css';
 import { VLoading } from '@halo-dev/components';
 import { definePlugin } from '@halo-dev/ui-shared';
 import { defineAsyncComponent, markRaw } from 'vue';
