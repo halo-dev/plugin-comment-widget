@@ -21,6 +21,7 @@
     --halo-cw-muted-1-color: var(--ui-color-border-strong, #cbd5e1);
     --halo-cw-muted-2-color: var(--ui-color-surface-muted, #e2e8f0);
     --halo-cw-muted-3-color: var(--ui-color-surface-subtle, #f1f5f9);
+    --halo-cw-surface-color: var(--ui-color-surface, #ffffff);
 
     --halo-cw-mark-bg-color: color-mix(
       in oklab,

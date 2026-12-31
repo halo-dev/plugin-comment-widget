@@ -25,6 +25,14 @@ import baseStyles from './styles/base';
 import type { CommentManagedDetail } from './utils/comment-management';
 import { getInitialReplySize } from './utils/reply-pagination';
 
+type CommentSort = 'latest' | 'hottest' | 'oldest';
+
+const COMMENT_SORT_ORDERS: Record<CommentSort, string[] | undefined> = {
+  latest: undefined,
+  hottest: ['spec.top,desc', 'spec.priority,asc', 'status.replyCount,desc'],
+  oldest: ['spec.top,desc', 'spec.priority,asc', 'spec.creationTime,asc'],
+};
+
 export class CommentList extends LitElement {
   @consume({ context: baseUrlContext })
   @state()
@@ -72,6 +80,9 @@ export class CommentList extends LitElement {
 
   @state()
   loadFailed = false;
+
+  @state()
+  sort: CommentSort = 'latest';
 
   private requestId = 0;
 
@@ -125,6 +136,52 @@ export class CommentList extends LitElement {
     this.comments.page = data.page;
     this.pageChangeShouldPush = true;
     await this.fetchComments({ scrollIntoView: true });
+  }
+
+  private onSortSelect(sort: CommentSort) {
+    if (this.sort === sort) return;
+    this.sort = sort;
+    this.pageChangeShouldPush = false;
+    void this.fetchComments({ page: 1 });
+  }
+
+  private async onSortKeydown(event: KeyboardEvent, index: number) {
+    const options = this.sortOptions;
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        nextIndex = (index + 1) % options.length;
+        break;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        nextIndex = (index - 1 + options.length) % options.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = options.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const next = options[nextIndex];
+    if (!next) return;
+    this.onSortSelect(next.value);
+    await this.updateComplete;
+    this.renderRoot
+      .querySelector<HTMLButtonElement>(`[data-sort="${next.value}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
+  private get sortOptions(): { value: CommentSort; label: string }[] {
+    return [
+      { value: 'latest', label: msg('Latest') },
+      { value: 'hottest', label: msg('Hottest') },
+      { value: 'oldest', label: msg('Oldest') },
+    ];
   }
 
   override connectedCallback(): void {
@@ -209,6 +266,7 @@ export class CommentList extends LitElement {
             version: this.version,
             withReplies: this.configMapData?.basic.withReplies || false,
             replySize: getInitialReplySize(withReplySize, replySize),
+            sort: COMMENT_SORT_ORDERS[this.sort],
           },
         }
       );
@@ -269,14 +327,43 @@ export class CommentList extends LitElement {
   }
 
   override render() {
+    const sortOptions = this.sortOptions;
+    const sortIndex = sortOptions.findIndex(
+      (option) => option.value === this.sort
+    );
     return html`${
       this.loading
         ? html` <loading-block></loading-block>`
         : html`
           <div class="comment-list-main mt-5">
-            <h3 class="comment-stats font-medium my-3 text-sm text-text-1">
-              <span role="status" aria-live="polite">${msg(html`${this.comments.total} Comments`)}</span>
-            </h3>
+            <div class="comment-list-header my-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <h3 class="comment-stats font-medium text-sm text-text-1">
+                <span role="status" aria-live="polite">${msg(html`${this.comments.total} Comments`)}</span>
+              </h3>
+              <div
+                class="comment-sort"
+                style=${`--sort-count: ${sortOptions.length}; --sort-index: ${sortIndex}`}
+                role="radiogroup"
+                aria-label=${msg('Sort')}
+                aria-orientation="horizontal"
+              >
+                <span class="comment-sort-indicator" aria-hidden="true"></span>
+                ${sortOptions.map((option, index) => {
+                  const selected = this.sort === option.value;
+                  return html`<button
+                    type="button"
+                    role="radio"
+                    data-sort=${option.value}
+                    aria-checked=${selected}
+                    tabindex=${selected ? '0' : '-1'}
+                    class="comment-sort-option"
+                    @click=${() => this.onSortSelect(option.value)}
+                    @keydown=${(event: KeyboardEvent) =>
+                      this.onSortKeydown(event, index)}
+                  >${option.label}</button>`;
+                })}
+              </div>
+            </div>
 
             ${when(
               this.comments.total === 0 && !this.loadFailed,
@@ -310,6 +397,71 @@ export class CommentList extends LitElement {
   static override styles = [
     ...baseStyles,
     css`
+    .comment-sort {
+      position: relative;
+      isolation: isolate;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      align-items: center;
+      gap: 0.143em;
+      width: max-content;
+      padding: 0.286em;
+      border-radius: var(--halo-cw-base-rounded, 0.5em);
+      background-color: var(--halo-cw-muted-3-color, #f1f5f9);
+      font-size: 0.875em;
+    }
+
+    .comment-sort-indicator {
+      position: absolute;
+      top: 0.286em;
+      left: 0.286em;
+      z-index: 0;
+      width: calc(
+        (100% - 2 * 0.286em - (var(--sort-count) - 1) * 0.143em) /
+          var(--sort-count)
+      );
+      height: calc(100% - 2 * 0.286em);
+      border-radius: calc(var(--halo-cw-base-rounded, 0.5em) - 2px);
+      background-color: var(--halo-cw-surface-color, #ffffff);
+      box-shadow: var(--ui-shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+      pointer-events: none;
+      transform: translateX(calc(var(--sort-index) * (100% + 0.143em)));
+      transition: transform 200ms ease-out;
+    }
+
+    .comment-sort-option {
+      position: relative;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 2em;
+      padding-inline: 0.714em;
+      border-radius: calc(var(--halo-cw-base-rounded, 0.5em) - 2px);
+      color: color-mix(
+        in oklab,
+        var(--halo-cw-text-3-color, #475569) 75%,
+        var(--halo-cw-text-1-color, #0f172a)
+      );
+      font-size: 1em;
+      font-weight: 500;
+      line-height: 1.429em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 150ms ease-out;
+    }
+
+    .comment-sort-option:hover,
+    .comment-sort-option[aria-checked='true'] {
+      color: var(--halo-cw-text-1-color, #0f172a);
+    }
+
+    .comment-sort-option:focus-visible {
+      outline: 2px solid var(--halo-cw-primary-1-color, #4ccba0);
+      outline-offset: -2px;
+    }
+
     @unocss-placeholder;
   `,
   ];

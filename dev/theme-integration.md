@@ -22,6 +22,7 @@
 | `--halo-cw-muted-1-color`    | 弱化色，用于边框、分割线、背景等辅助元素 |
 | `--halo-cw-muted-2-color`    | 更浅的弱化色                             |
 | `--halo-cw-muted-3-color`    | 最浅的弱化色                             |
+| `--halo-cw-surface-color`    | 选中态和浮层的表面颜色                   |
 | `--halo-cw-base-rounded`     | 基础圆角大小                             |
 | `--halo-cw-avatar-rounded`   | 头像圆角大小                             |
 | `--halo-cw-avatar-size`      | 头像尺寸                                 |
@@ -45,6 +46,7 @@
   --halo-cw-muted-1-color: ;
   --halo-cw-muted-2-color: ;
   --halo-cw-muted-3-color: ;
+  --halo-cw-surface-color: ;
 
   --halo-cw-base-rounded: ;
   --halo-cw-avatar-rounded: ;
@@ -119,6 +121,7 @@
     --halo-cw-muted-1-color: #4b5563;
     --halo-cw-muted-2-color: #374151;
     --halo-cw-muted-3-color: #1f2937;
+    --halo-cw-surface-color: #111827;
 
     --halo-cw-emoji-picker-rgb-color: 222, 222, 221;
     --halo-cw-emoji-picker-rgb-accent: 58, 130, 247;
@@ -145,6 +148,7 @@
     --halo-cw-muted-1-color: #4b5563;
     --halo-cw-muted-2-color: #374151;
     --halo-cw-muted-3-color: #1f2937;
+    --halo-cw-surface-color: #111827;
 
     --halo-cw-emoji-picker-rgb-color: 222, 222, 221;
     --halo-cw-emoji-picker-rgb-accent: 58, 130, 247;
