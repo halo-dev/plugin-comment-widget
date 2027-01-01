@@ -18,7 +18,6 @@ import type { ToastManager } from './lit-toast';
 import type { ConfigMapData } from './types';
 import './comment-pagination';
 import './comment-item';
-import './loading-block';
 import { when } from 'lit/directives/when.js';
 import { ofetch } from 'ofetch';
 import baseStyles from './styles/base';
@@ -87,6 +86,8 @@ export class CommentList extends LitElement {
   private requestId = 0;
 
   private pageChangeShouldPush = false;
+
+  private hasLoaded = false;
 
   private activeReplyItem?: { closeReplyForm(): void };
 
@@ -243,7 +244,7 @@ export class CommentList extends LitElement {
       options || {};
     const requestId = ++this.requestId;
     try {
-      if (this.comments.items.length === 0) {
+      if (!this.hasLoaded) {
         this.loading = true;
       }
 
@@ -312,6 +313,7 @@ export class CommentList extends LitElement {
     } finally {
       if (requestId === this.requestId) {
         this.loading = false;
+        this.hasLoaded = true;
 
         if (scrollIntoView) {
           this.scrollIntoView({
@@ -331,56 +333,62 @@ export class CommentList extends LitElement {
     const sortIndex = sortOptions.findIndex(
       (option) => option.value === this.sort
     );
-    return html`${
-      this.loading
-        ? html` <loading-block></loading-block>`
-        : html`
-          <div class="comment-list-main mt-5">
-            <div class="comment-list-header my-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <h3 class="comment-stats font-medium text-sm text-text-1">
-                <span role="status" aria-live="polite">${msg(html`${this.comments.total} Comments`)}</span>
-              </h3>
-              <div
-                class="comment-sort"
-                style=${`--sort-count: ${sortOptions.length}; --sort-index: ${sortIndex}`}
-                role="radiogroup"
-                aria-label=${msg('Sort')}
-                aria-orientation="horizontal"
-              >
-                <span class="comment-sort-indicator" aria-hidden="true"></span>
-                ${sortOptions.map((option, index) => {
-                  const selected = this.sort === option.value;
-                  return html`<button
-                    type="button"
-                    role="radio"
-                    data-sort=${option.value}
-                    aria-checked=${selected}
-                    tabindex=${selected ? '0' : '-1'}
-                    class="comment-sort-option"
-                    @click=${() => this.onSortSelect(option.value)}
-                    @keydown=${(event: KeyboardEvent) =>
-                      this.onSortKeydown(event, index)}
-                  >${option.label}</button>`;
-                })}
-              </div>
-            </div>
-
-            ${when(
-              this.comments.total === 0 && !this.loadFailed,
-              () =>
-                html`<p class="comment-empty text-sm text-text-3 py-4">${msg('No comments yet')}</p>`
-            )}
-
-            <div class="comment-list" @reply-form-open=${this.onReplyFormOpen} @comment-managed=${this.onCommentManaged}>
-              ${repeat(
-                this.comments.items,
-                (item) => item.metadata.name,
-                (item) => html` <comment-item .comment=${item}></comment-item>`
-              )}
-            </div>
+    return html`
+      <div class="comment-list-main mt-5">
+        <div class="comment-list-header my-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h3 class="comment-stats font-medium text-sm text-text-1">
+            ${
+              this.loading
+                ? html`<span class="comment-count-skeleton" aria-hidden="true"></span>
+                    <span class="sr-only" role="status" aria-live="polite">${msg('Loading…')}</span>`
+                : html`<span role="status" aria-live="polite">${msg(html`${this.comments.total} Comments`)}</span>`
+            }
+          </h3>
+          <div
+            class="comment-sort"
+            style=${`--sort-count: ${sortOptions.length}; --sort-index: ${sortIndex}`}
+            role="radiogroup"
+            aria-label=${msg('Sort')}
+            aria-orientation="horizontal"
+          >
+            <span class="comment-sort-indicator" aria-hidden="true"></span>
+            ${sortOptions.map((option, index) => {
+              const selected = this.sort === option.value;
+              return html`<button
+                type="button"
+                role="radio"
+                data-sort=${option.value}
+                aria-checked=${selected}
+                tabindex=${selected ? '0' : '-1'}
+                class="comment-sort-option"
+                @click=${() => this.onSortSelect(option.value)}
+                @keydown=${(event: KeyboardEvent) =>
+                  this.onSortKeydown(event, index)}
+              >${option.label}</button>`;
+            })}
           </div>
-        `
-    }
+        </div>
+
+        ${
+          this.loading
+            ? this.renderLoadingSkeleton()
+            : html`
+              ${when(
+                this.comments.total === 0 && !this.loadFailed,
+                () =>
+                  html`<p class="comment-empty text-sm text-text-3 py-4">${msg('No comments yet')}</p>`
+              )}
+              <div class="comment-list" @reply-form-open=${this.onReplyFormOpen} @comment-managed=${this.onCommentManaged}>
+                ${repeat(
+                  this.comments.items,
+                  (item) => item.metadata.name,
+                  (item) =>
+                    html` <comment-item .comment=${item}></comment-item>`
+                )}
+              </div>
+            `
+        }
+      </div>
     ${when(
       this.shouldDisplayPagination,
       () => html`<comment-pagination
@@ -394,9 +402,89 @@ export class CommentList extends LitElement {
     `;
   }
 
+  private renderLoadingSkeleton() {
+    return html`<div class="comment-list comment-list-loading" aria-hidden="true">
+      ${Array.from(
+        { length: 3 },
+        () => html`<div class="comment-skeleton-item">
+          <div class="comment-skeleton-avatar"></div>
+          <div class="comment-skeleton-main">
+            <div class="comment-skeleton-line comment-skeleton-meta"></div>
+            <div class="comment-skeleton-line comment-skeleton-content"></div>
+            <div class="comment-skeleton-line comment-skeleton-content-short"></div>
+            <div class="comment-skeleton-actions">
+              <div class="comment-skeleton-pill"></div>
+              <div class="comment-skeleton-pill"></div>
+            </div>
+          </div>
+        </div>`
+      )}
+    </div>`;
+  }
+
   static override styles = [
     ...baseStyles,
     css`
+    .comment-count-skeleton {
+      display: inline-block;
+      width: 4.5em;
+      height: 0.875em;
+      border-radius: var(--halo-cw-base-rounded, 0.5em);
+      background-color: var(--halo-cw-muted-3-color, #f1f5f9);
+      vertical-align: middle;
+    }
+
+    .comment-skeleton-item {
+      display: flex;
+      gap: 0.75em;
+      padding: 1em 0;
+    }
+
+    .comment-skeleton-avatar {
+      flex: none;
+      width: var(--halo-cw-avatar-size, 2.25em);
+      height: var(--halo-cw-avatar-size, 2.25em);
+      border-radius: var(--halo-cw-avatar-rounded, 9999px);
+      background-color: var(--halo-cw-muted-3-color, #f1f5f9);
+    }
+
+    .comment-skeleton-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .comment-skeleton-line,
+    .comment-skeleton-pill {
+      height: 1.25em;
+      border-radius: var(--halo-cw-base-rounded, 0.5em);
+      background-color: var(--halo-cw-muted-3-color, #f1f5f9);
+    }
+
+    .comment-skeleton-meta {
+      width: 25%;
+      height: 1em;
+    }
+
+    .comment-skeleton-content {
+      width: 70%;
+      margin-top: 0.5em;
+    }
+
+    .comment-skeleton-content-short {
+      width: 45%;
+      margin-top: 0.5em;
+    }
+
+    .comment-skeleton-actions {
+      display: flex;
+      gap: 0.75em;
+      margin-top: 0.5em;
+    }
+
+    .comment-skeleton-pill {
+      width: 2.5em;
+    }
+
     .comment-sort {
       position: relative;
       isolation: isolate;

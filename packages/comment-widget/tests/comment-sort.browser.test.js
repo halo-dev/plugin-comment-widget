@@ -195,3 +195,138 @@ test('comment list sorts from the header segmented control', async () => {
   await element.updateComplete;
   assert.strictEqual(buttons[0].getAttribute('aria-checked'), 'true');
 });
+
+test('initial loading keeps the header and sort control mounted', async () => {
+  let resolveComments;
+  mockApi(
+    () =>
+      new Promise((resolve) => {
+        resolveComments = () =>
+          resolve(
+            Response.json({
+              page: 1,
+              size: 20,
+              total: 1,
+              totalPages: 1,
+              hasNext: false,
+              hasPrevious: false,
+              items: [
+                {
+                  metadata: { name: 'comment-1' },
+                  spec: {
+                    content: 'Comment',
+                    approved: true,
+                    owner: { kind: 'User', name: 'admin' },
+                  },
+                  owner: { displayName: 'Admin' },
+                  stats: { upvote: 0 },
+                },
+              ],
+            })
+          );
+      })
+  );
+  await import('../src/comment-list.ts');
+  const element = document.createElement('comment-list');
+  document.body.append(element);
+  await until(
+    () =>
+      element.loading &&
+      element.shadowRoot?.querySelector('.comment-list-header')
+  );
+  await element.updateComplete;
+
+  const header = element.shadowRoot.querySelector('.comment-list-header');
+  const headerRect = header.getBoundingClientRect();
+  assert(header.querySelector('[role="radiogroup"]'));
+  assert.strictEqual(
+    element.shadowRoot.querySelectorAll('.comment-skeleton-item').length,
+    3
+  );
+  assert.strictEqual(element.shadowRoot.querySelector('loading-block'), null);
+  assert.strictEqual(element.shadowRoot.querySelector('comment-item'), null);
+
+  resolveComments();
+  await until(
+    () => !element.loading && element.shadowRoot.querySelector('comment-item')
+  );
+  await element.updateComplete;
+  const loadedHeader = element.shadowRoot.querySelector('.comment-list-header');
+  assert.strictEqual(loadedHeader, header);
+  assert(
+    Math.abs(loadedHeader.getBoundingClientRect().top - headerRect.top) < 0.5 &&
+      Math.abs(
+        loadedHeader.getBoundingClientRect().height - headerRect.height
+      ) < 0.5,
+    'The header must not move when loading completes'
+  );
+  assert.strictEqual(
+    element.shadowRoot.querySelectorAll('.comment-skeleton-item').length,
+    0
+  );
+  assert(loadedHeader.querySelector('.comment-sort'));
+});
+
+test('sorting an empty list keeps the header and empty state stable', async () => {
+  let calls = 0;
+  let resolveSecond;
+  const emptyList = () =>
+    Response.json({
+      page: 1,
+      size: 20,
+      total: 0,
+      totalPages: 0,
+      hasNext: false,
+      hasPrevious: false,
+      items: [],
+    });
+  mockApi(() => {
+    calls++;
+    if (calls === 1) return emptyList();
+    return new Promise((resolve) => {
+      resolveSecond = () => resolve(emptyList());
+    });
+  });
+  await import('../src/comment-list.ts');
+  const element = document.createElement('comment-list');
+  document.body.append(element);
+  await until(() => !element.loading && calls === 1);
+  await element.updateComplete;
+
+  const header = element.shadowRoot.querySelector('.comment-list-header');
+  const headerRect = header.getBoundingClientRect();
+  const empty = element.shadowRoot.querySelector('.comment-empty');
+  const buttons = [
+    ...element.shadowRoot.querySelectorAll('.comment-sort-option'),
+  ];
+  buttons[1].click();
+  await element.updateComplete;
+  await until(() => calls === 2);
+
+  assert.strictEqual(element.loading, false);
+  assert.strictEqual(
+    element.shadowRoot.querySelector('.comment-list-header'),
+    header
+  );
+  assert.strictEqual(element.shadowRoot.querySelector('.comment-empty'), empty);
+  assert.strictEqual(
+    element.shadowRoot.querySelector('.comment-list-loading'),
+    null
+  );
+  assert.strictEqual(element.shadowRoot.querySelector('loading-block'), null);
+  assert(
+    Math.abs(header.getBoundingClientRect().top - headerRect.top) < 0.5 &&
+      Math.abs(header.getBoundingClientRect().height - headerRect.height) < 0.5,
+    'Sorting must not collapse the header'
+  );
+
+  resolveSecond();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await element.updateComplete;
+  assert.strictEqual(buttons[1].getAttribute('aria-checked'), 'true');
+  assert.strictEqual(
+    element.shadowRoot.querySelector('.comment-list-header'),
+    header
+  );
+  assert.strictEqual(element.shadowRoot.querySelector('.comment-empty'), empty);
+});
