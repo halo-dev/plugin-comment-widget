@@ -492,29 +492,29 @@ export class CommentList extends LitElement {
       grid-auto-flow: column;
       grid-auto-columns: 1fr;
       align-items: center;
-      gap: 0.143em;
+      gap: 0.167em;
       width: max-content;
-      padding: 0.286em;
+      padding: 0.25em;
       border-radius: var(--halo-cw-base-rounded, 0.5em);
       background-color: var(--halo-cw-muted-3-color, #f1f5f9);
-      font-size: 0.875em;
+      font-size: 0.75em;
     }
 
     .comment-sort-indicator {
       position: absolute;
-      top: 0.286em;
-      left: 0.286em;
+      top: 0.25em;
+      left: 0.25em;
       z-index: 0;
       width: calc(
-        (100% - 2 * 0.286em - (var(--sort-count) - 1) * 0.143em) /
+        (100% - 2 * 0.25em - (var(--sort-count) - 1) * 0.167em) /
           var(--sort-count)
       );
-      height: calc(100% - 2 * 0.286em);
+      height: calc(100% - 2 * 0.25em);
       border-radius: calc(var(--halo-cw-base-rounded, 0.5em) - 2px);
       background-color: var(--halo-cw-surface-color, #ffffff);
       box-shadow: var(--ui-shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05));
       pointer-events: none;
-      transform: translateX(calc(var(--sort-index) * (100% + 0.143em)));
+      transform: translateX(calc(var(--sort-index) * (100% + 0.167em)));
       transition: transform 200ms ease-out;
     }
 
@@ -524,8 +524,8 @@ export class CommentList extends LitElement {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 2em;
-      padding-inline: 0.714em;
+      height: 2.167em;
+      padding-inline: 0.833em;
       border-radius: calc(var(--halo-cw-base-rounded, 0.5em) - 2px);
       color: color-mix(
         in oklab,
@@ -534,7 +534,7 @@ export class CommentList extends LitElement {
       );
       font-size: 1em;
       font-weight: 500;
-      line-height: 1.429em;
+      line-height: 1.333em;
       white-space: nowrap;
       cursor: pointer;
       transition: color 150ms ease-out;

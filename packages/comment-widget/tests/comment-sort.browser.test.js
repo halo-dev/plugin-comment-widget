@@ -74,8 +74,8 @@ test('comment list sorts from the header segmented control', async () => {
       stats.getBoundingClientRect().right <= group.getBoundingClientRect().left,
     'Sort control sits to the right of the comment count'
   );
-  assert.strictEqual(Math.round(group.getBoundingClientRect().height), 36);
-  assert.strictEqual(Math.round(buttons[0].getBoundingClientRect().height), 28);
+  assert.strictEqual(Math.round(group.getBoundingClientRect().height), 32);
+  assert.strictEqual(Math.round(buttons[0].getBoundingClientRect().height), 26);
   assert.strictEqual(
     getComputedStyle(group).backgroundColor,
     'rgb(241, 245, 249)'
