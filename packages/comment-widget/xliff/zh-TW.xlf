@@ -414,6 +414,22 @@
   <source>In reply to</source>
   <target>回覆</target>
 </trans-unit>
+<trans-unit id="sc966d49eebca4286">
+  <source>Latest</source>
+  <target>最新</target>
+</trans-unit>
+<trans-unit id="sba926430b3bb1210">
+  <source>Hottest</source>
+  <target>最熱</target>
+</trans-unit>
+<trans-unit id="sc6b5ba8e2c8c81ae">
+  <source>Oldest</source>
+  <target>最早</target>
+</trans-unit>
+<trans-unit id="s8a7bee24f1eeaff1">
+  <source>Sort</source>
+  <target>排序</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
